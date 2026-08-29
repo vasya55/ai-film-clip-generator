@@ -1,0 +1,52 @@
+// Prisma schema for AI Media Studio
+// Run `npx prisma migrate dev --name init` after setting DATABASE_URL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum JobType {
+  IMAGE
+  VIDEO
+}
+
+enum JobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  credits   Int      @default(20)
+  createdAt DateTime @default(now())
+  jobs      Job[]
+}
+
+model Job {
+  id            String    @id @default(cuid())
+  user          User      @relation(fields: [userId], references: [id])
+  userId        String
+  type          JobType
+  status        JobStatus @default(PENDING)
+  prompt        String
+  // provider-specific options serialized as JSON (aspect ratio, duration, model, seed...)
+  options       Json?
+  providerJobId String? // id returned by external provider (Runway, OpenAI, etc.)
+  resultUrl     String? // final asset URL in our storage (S3/R2)
+  thumbnailUrl  String?
+  errorMessage  String?
+  costCredits   Int       @default(1)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
